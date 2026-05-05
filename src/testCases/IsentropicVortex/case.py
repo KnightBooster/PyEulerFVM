@@ -1,6 +1,7 @@
 import numpy as np
 
 from physics.conversions import convertPrimitiveToConservative
+from .visualizer import plotDensity
 from .ic import initIsentropicVortex
 
 def getCaseConfig():
@@ -52,7 +53,7 @@ def getCaseConfig():
         'physicsConfig': physicsConfig,
         'domain': domain,
         'parameters': params,
-        'directory': 'IsentropicVortex'
+        'visualizer': plotDensity,
     }
     
     return testCaseConfig

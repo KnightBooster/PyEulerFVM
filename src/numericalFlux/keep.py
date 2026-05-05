@@ -2,37 +2,46 @@ import numpy as np
 
 from physics.conversions import convertConservativeToPrimitive
 
-def computeKEEPFlux(leftState, rightState, direction, gamma):
-    rho_L, u_L, v_L, p_L = convertConservativeToPrimitive(leftState, gamma)
-    rho_R, u_R, v_R, p_R = convertConservativeToPrimitive(rightState, gamma)
+def computeKEEPFlux(solution, direction, ghostCellCount, gamma):
+    ng = ghostCellCount
+    primitive = convertConservativeToPrimitive(solution, gamma)
 
-    rhoBar = 0.5 * (rho_L + rho_R)
-    uBar = 0.5 * (u_L + u_R)
-    vBar = 0.5 * (v_L + v_R)
-    pBar = 0.5 * (p_L + p_R)
+    if direction == 'x':
+        V_i = primitive[:, :-1, ng:-ng]
+        V_ip1 = primitive[:, 1:, ng:-ng]
+    else:
+        V_i = primitive[:, ng:-ng, :-1]
+        V_ip1 = primitive[:, ng:-ng, 1:]
+
+    rho_i, u_i, v_i, p_i = V_i
+    rho_ip1, u_ip1, v_ip1, p_ip1 = V_ip1
     
-    uiui = (u_R * u_L) + (v_R * v_L)
+    rhoBar = 0.5 * (rho_i + rho_ip1)
+    uBar = 0.5 * (u_i + u_ip1)
+    vBar = 0.5 * (v_i + v_ip1)
+    pBar = 0.5 * (p_i + p_ip1)
     
+    uiui = (u_ip1 * u_i) + (v_ip1 * v_i)
+
     if direction == 'x':
         C = rhoBar * uBar
         Mx = (rhoBar * uBar * uBar) + pBar
         My = rhoBar * uBar * vBar
         K = rhoBar * uBar * (0.5 * uiui)
-        I = rhoBar * uBar * (((p_L / rho_L) + (p_R / rho_R)) / (2 * (gamma - 1)))
-        P = 0.5 * ((u_R * p_L) + (u_L * p_R))
+        I = rhoBar * uBar * (((p_i / rho_i) + (p_ip1 / rho_ip1)) / (2 * (gamma - 1)))
+        P = 0.5 * ((u_ip1 * p_i) + (u_i * p_ip1))
     if direction == 'y':
         C = rhoBar * vBar
         Mx = rhoBar * uBar * vBar
         My = (rhoBar * vBar * vBar) + pBar
         K = rhoBar * vBar * (0.5 * uiui)
-        I = rhoBar * vBar * (((p_L / rho_L) + (p_R / rho_R)) / (2 * (gamma - 1)))
-        P = 0.5 * ((v_R * p_L) + (v_L * p_R))
+        I = rhoBar * vBar * (((p_i / rho_i) + (p_ip1 / rho_ip1)) / (2 * (gamma - 1)))
+        P = 0.5 * ((v_ip1 * p_i) + (v_i * p_ip1))
 
-    flux = np.array([
-        C,
-        Mx,
-        My,
-        K + I + P
-    ])
+    flux = np.zeros_like(V_i)
+    flux[0] = C
+    flux[1] = Mx
+    flux[2] = My
+    flux[3] = K + I + P
     
     return flux

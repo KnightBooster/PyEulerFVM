@@ -31,9 +31,9 @@ boundaries = {
     'reflective': reflectiveBoundary
 }
 
-def applyBoundaryConditions(boundaryConfiguration, solution, ghostCellCount):
+def applyBoundaryConditions(boundaryConfig, solution, ghostCellCount):
 
-    for face, config in boundaryConfiguration.items():
+    for face, config in boundaryConfig.items():
 
         boundaryType = config['type']
         values = config.get('value')

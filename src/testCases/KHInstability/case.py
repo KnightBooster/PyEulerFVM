@@ -2,6 +2,7 @@ import numpy as np
 
 from physics.conversions import convertPrimitiveToConservative
 from .ic import initKHInstability
+from .visualizer import plotDensity
 
 def getCaseConfig():
     physicsConfig = {
@@ -46,7 +47,7 @@ def getCaseConfig():
         'physicsConfig': physicsConfig,
         'domain': domain,
         'parameters': params,
-        'directory': 'KHInstability'
+        'visualizer': plotDensity,
     }
     
     return testCaseConfig

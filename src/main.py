@@ -1,87 +1,136 @@
+import argparse
+from typing import Literal
+from rich import print
+from rich.console import Console
+
+from itertools import product
+
 from simulator import runSimulation
 from fileHandling.fileFinder import findFileFromConfig
-from visualizer import plotDensity, animateDensity
+from testCases import importTestCaseConfig, testCases
+from meshing.cellCounter import computeCellCountXY
 
-testCases = {
-    1: 'SodShockTube',
-    2: 'RTInstability',
-    3: 'UniformFlow',
-    4: 'UniformAdvection',
-    5: 'TGVortex1',
-    6: 'TGVortex2',
-    7: 'ShuOsher',
-    8: 'KHInstability',
-    9: 'IsentropicVortex'
+# List of available test cases:
+# 1: Sod Shock Tube
+# 2: Shu-Osher Problem
+# 3: Rayleigh-Taylor Instability
+# 4: Taylor-Green Vortex
+# 5: Kelvin-Helmholtz Instability
+# 6: Isentropic Vortex
+
+currentTestCaseIndex = 1
+flags = {
+    'forceRerun': True,
 }
-currentTestCaseIndex = 9
+currentFilterIdx = 2
 
-cellCounts = (
-    (16, 16),
-    (32, 32),
-    (64, 64),
-    (128, 128),
-    (256, 256)
+cellCounts1D = (
+    64,
+    128,
+    256,
+    512,
+    1024,
+    # 2048,
+    # 4096,
 )
 
+cellCounts2D = (
+    # 16,
+    # 32,
+    # 64,
+    # 128,
+    # 256,
+    # 512,
+    # 1024,
+)
+
+cellCount = cellCounts2D if testCases[currentTestCaseIndex]['dimension'] == '2D' else cellCounts1D
+
 fluxSchemes = (
-    'KEP',
-    'KEEP',
+    # 'KEP',
+    # 'KEEP',
+    'FourthOrderKEP',
+    # 'FourthOrderKEEP',
+    # 'Rusanov',
 )
 
 reconstructionMethods = (
-    'FirstOrder',
-    'LinearPolynomial',
+    'PiecewiseConstant',
+    # 'FirstOrder',
+    # 'LinearPolynomial',
 )
 
-flags = {
-    'densityPlot': True,
-    'densityAnimation': True,
-    
-    'redoPlot': False,
-    'redoAnimation': False,
-    
-    'plotContourLines': True,
-    'plotOrigin': True,
+filterTypes = {
+    1: 'sixthOrderCompact',
+    2: 'threePointSmoothing',
+    3: 'None',
 }
 
-for reconstructionMethod in reconstructionMethods:
-    for fluxScheme in fluxSchemes:
-        for cellCountX, cellCountY in cellCounts:
-            config = {
-                'testCaseName': testCases[currentTestCaseIndex],
-                
-                'numericalFluxScheme': fluxScheme,
-                'reconstructionMethod': reconstructionMethod,
-                'slopeLimiter': 'None',
-                
-                'cellCountX': cellCountX,
-                'cellCountY': cellCountY,
-                
-                'CFL': 0.3,
-                'timeIntegrator': 'SSPRK3',
-                
-                'saveData': True,
-                'saveInterval': 10,
-            }
-            
-            print("="*150)
-            print(f"Test Case: {config['testCaseName']} | Numerical Flux Scheme: {config['numericalFluxScheme']} | Reconstruction Method: {config['reconstructionMethod']} | Slope Limiter: {config['slopeLimiter']} | Cell Count: ({cellCountX}, {cellCountY})")
-            
-            simulationStatus = runSimulation(config)
-            if simulationStatus == 'NotExecuted':
-                print(f"Simulation data file already exists. \t\tFile: {findFileFromConfig(config, 'solutionData')[1]}")
-            elif simulationStatus == 'SimulationCompleted':
-                dataFile = findFileFromConfig(config, 'solutionData')[1]
-                print(f"Simulation completed. \t\t\t\tData saved to {dataFile}.")
-            
-            densityPlotExists = findFileFromConfig(config, 'densityPlot')[2]
-            if flags['densityPlot'] and (not densityPlotExists or flags['redoPlot']):
-                plotDensity(config, iterationIndex=-1, showContourLines=flags['plotContourLines'], showOrigin=flags['plotOrigin'])
-            else:
-                print(f"Density plot already exists. \t\t\tFile: {findFileFromConfig(config, 'densityPlot')[1]}") if densityPlotExists else print("Density plotting is disabled by flags.")
-            
-            densityAnimationExists = findFileFromConfig(config, 'densityAnimation')[2]
-            if flags['densityAnimation'] and (not densityAnimationExists or flags['redoAnimation']):
-                animateDensity(config, showContourLines=flags['plotContourLines'], showOrigin=flags['plotOrigin'])
-            else:
-                print(f"Density animation already exists. \t\tFile: {findFileFromConfig(config, 'densityAnimation')[1]}") if densityAnimationExists else print("Density animation is disabled by flags.")
+cases = product(reconstructionMethods, fluxSchemes, cellCount)
+
+def printSolverPrefix(config) -> Literal['SimulationSkipped'] | Literal['SimulationExecuted']:
+    #! Print configuration summary
+    console = Console()
+    console.print(f"\n[bold cyan]Test Case: [/bold cyan][bold magenta]{testCases[currentTestCaseIndex]['displayName']}[/bold magenta]", end=' | ')
+    console.print(f"[bold cyan]Numerical Flux Scheme: [/bold cyan][bold magenta]{config['numericalFluxScheme']}[/bold magenta]", end=' | ')
+    console.print(f"[bold cyan]Reconstruction Method: [/bold cyan][bold magenta]{config['reconstructionMethod']}[/bold magenta]", end=' | ')
+    console.print(f"[bold cyan]Slope Limiter: [/bold cyan][bold magenta]{config['slopeLimiter']}[/bold magenta]", end=' | ')
+    console.print(f"[bold cyan]Cell Count: [/bold cyan][bold magenta]({config['cellCount']['x']}, {config['cellCount']['y']})[/bold magenta]", end=' | ')
+    console.print(f"[bold cyan]Filter Type: [/bold cyan][bold magenta]{config['filterType']}[/bold magenta]")
+
+    SIMSTATUS = 'NotExecuted'
+    _, fileName, fileExists = findFileFromConfig(config, 'solutionData')
+        
+    console.print(f"[bold cyan]Solution Data File: [/bold cyan][bold magenta]{fileName}[/bold magenta]")
+    if fileExists and not flags['forceRerun']:
+        console.print(f"[bold red]Existing solution data file detected. Simulation will be skipped since forceRerun flag is not set.[/bold red]")
+        SIMSTATUS = "SimulationSkipped"
+    elif fileExists and flags['forceRerun']:
+        console.print(f"[bold yellow]Existing solution data file detected. However, forceRerun flag is set, so the simulation will be rerun and the existing file will be overwritten.[/bold yellow]")
+        SIMSTATUS = "SimulationExecuted"
+    else:
+        console.print(f"[bold green]No existing solution data file detected. Simulation will be executed and data will be saved.[/bold green]")
+        SIMSTATUS = "SimulationExecuted"
+    print("-" * 150)
+    
+    return SIMSTATUS
+
+for case in cases:
+    testCaseName = testCases[currentTestCaseIndex]['name']
+    testCaseConfig = importTestCaseConfig(testCaseName)
+
+    reconstructionMethod, fluxScheme, cellCount = case
+    cellCountX, cellCountY = computeCellCountXY(testCaseConfig['domain'], cellCount, testCases[currentTestCaseIndex]['dimension'])
+
+    solverConfig = {
+        'testCaseName': testCaseName,
+        'numericalFluxScheme': fluxScheme,
+        'dissipation': {
+            'model': 'None',
+            'factor': 0,
+        },
+        'reconstructionMethod': reconstructionMethod,
+        'slopeLimiter': 'None',
+        'filterType': filterTypes[currentFilterIdx],
+        'cellCount': {
+            'x': cellCountX,
+            'y': cellCountY,
+        },
+        'CFL': 0.5,
+        'timeIntegrator': 'SSPRK3',
+        'saveInterval': 10,
+    }
+    if reconstructionMethod == 'MUSCL':
+        solverConfig['slopeLimiter'] = 'vanAlbada'
+    
+    SIMSTATUS = printSolverPrefix(solverConfig)
+    if SIMSTATUS == 'SimulationExecuted':
+        runComplete = runSimulation(solverConfig, testCaseConfig)
+
+    if runComplete:
+        iterationIdx = -1
+    else:
+        iterationIdx = -2
+    
+    visualizer = testCaseConfig['visualizer']
+    visualizer(solverConfig, iterationIndex=iterationIdx)

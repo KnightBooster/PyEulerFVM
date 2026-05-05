@@ -1,5 +1,6 @@
 import numpy as np
 
+from .visualizer import plotSodShockTube
 from .ic import initSodShockTube
 
 def getCaseConfig():
@@ -45,7 +46,7 @@ def getCaseConfig():
         'physicsConfig': physicsConfig,
         'domain': domain,
         'parameters': params,
-        'directory': 'ShuOsher'
+        'visualizer': plotSodShockTube,
     }
     
     return testCaseConfig
