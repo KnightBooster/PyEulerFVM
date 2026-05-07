@@ -1,6 +1,7 @@
 import numpy as np
 
 from .ic import initShuOsher
+from .visualizer import plotShuOsher
 
 def getCaseConfig():
     physicsConfig = {
@@ -45,7 +46,7 @@ def getCaseConfig():
         'physicsConfig': physicsConfig,
         'domain': domain,
         'parameters': params,
-        'directory': 'ShuOsher'
+        'visualizer': plotShuOsher,
     }
     
     return testCaseConfig

@@ -48,6 +48,7 @@ visualization/
 
 test.py
 tree.txt
+main.py
 
 # Test Files
 clearPycache.sh

@@ -1,5 +1,6 @@
 import numpy as np
 import time
+from math import isnan
 
 from meshing import UniformGrid2D
 from meshing.ghostCellCounter import determineGhostCellsCount
@@ -52,7 +53,9 @@ def runSimulation(solverConfig: dict, testCaseConfig: dict):
     timeSteppingStartTime = time.perf_counter()
     while currentTime < timeFrame[1]:
         timeStep = computeTimeStep(solution, (grid.cellWidthX, grid.cellWidthY), cfl, gamma)
+        previousTime = currentTime
         currentTime += timeStep
+        previousIterationWrittenCount = iterationsWrittenCount
         iterationIdx += 1
 
         iterationStartTime = time.perf_counter()
@@ -68,14 +71,29 @@ def runSimulation(solverConfig: dict, testCaseConfig: dict):
             iterationsWrittenCount += 1
             lastIterationWritten = iterationIdx
     timeSteppingEndTime = time.perf_counter()
-    runComplete = True
-
+    
     #? Append final solution if it wasn't saved in the last iteration
     if not lastIterationWritten == iterationIdx:
         appendToH5Database(fileName, solution[:, *grid.physicalCellMask], currentTime, timeStep, computationTime)
         iterationsWrittenCount += 1
         lastIterationWritten = iterationIdx
+    
+    if isnan(timeStep):
+        finalValidTime = previousTime
+        finalTimeIdx = previousIterationWrittenCount - 1
+        print(f"\nTime step became NaN at iteration {iterationIdx}. Simulation terminated. Final valid time: {finalValidTime:.4f} seconds.")
+        runComplete = False
+    elif currentTime >= timeFrame[1]:
+        finalValidTime = currentTime
+        finalTimeIdx = iterationsWrittenCount - 1
+        print(f"\nSimulation completed successfully. Final time reached: {currentTime:.4f} seconds.")
+        runComplete = True
+    else:
+        finalValidTime = currentTime
+        finalTimeIdx = iterationsWrittenCount - 1
+        print(f"\nSimulation stopped at iteration {iterationIdx}. Final time: {currentTime:.4f} seconds.")
+        runComplete = False
 
     print(f"\nTime stepping loop duration: {timeSteppingEndTime - timeSteppingStartTime:.4f} seconds | Final time: {currentTime:.4f} seconds | Total iterations: {iterationIdx} | Total iterations saved: {iterationsWrittenCount}")
 
-    return runComplete
+    return runComplete, finalValidTime, finalTimeIdx

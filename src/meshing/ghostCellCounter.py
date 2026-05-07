@@ -1,19 +1,14 @@
 from reconstruction import reconstructionSchemes
 from numericalFlux import fluxSchemes
+from filtering import filterTypes
 
 def determineGhostCellsCount(solverConfig):
     reconstructionMethod = solverConfig['reconstructionMethod']
-    filterType = solverConfig['filterType']
+    filterType = solverConfig['filter']['type']
     numericalFluxScheme = solverConfig['numericalFluxScheme']
     
-    filterGhostCells = {
-        "None": 0,
-        "sixthOrderCompact": 2,
-        'threePointSmoothing': 1,
-    }
-
     reconNG = reconstructionSchemes[reconstructionMethod]['ghostCellCount']
-    filterNG = filterGhostCells[filterType]
+    filterNG = filterTypes[filterType]['ghostCellCount']
     fluxNG = fluxSchemes[numericalFluxScheme]['ghostCellCount']
     
     ghostCellCount = max(reconNG, filterNG, fluxNG)

@@ -34,7 +34,7 @@ def plotDensity(solverConfig, iterationIndex=-1):
     cbar = plt.colorbar(colouredContour, orientation='vertical', pad=0.1)
     cbar.set_label('Density')
     
-    ax.set_title(f'{titleName}: Density Field at time {solutionTime[iterationIndex]:.4f}', fontsize=16)
+    ax.set_title(f'Solution Time: {solutionTime[iterationIndex]:.4f}', fontsize=16)
     ax.set_xlabel('x')
     ax.set_ylabel('y')
     ax.axvline(x=0, color='black', linewidth=0.5)

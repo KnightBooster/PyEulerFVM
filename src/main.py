@@ -3,70 +3,14 @@ from typing import Literal
 from rich import print
 from rich.console import Console
 
+from datetime import datetime
+
 from itertools import product
 
 from simulator import runSimulation
 from fileHandling.fileFinder import findFileFromConfig
 from testCases import importTestCaseConfig, testCases
 from meshing.cellCounter import computeCellCountXY
-
-# List of available test cases:
-# 1: Sod Shock Tube
-# 2: Shu-Osher Problem
-# 3: Rayleigh-Taylor Instability
-# 4: Taylor-Green Vortex
-# 5: Kelvin-Helmholtz Instability
-# 6: Isentropic Vortex
-
-currentTestCaseIndex = 1
-flags = {
-    'forceRerun': True,
-}
-currentFilterIdx = 2
-
-cellCounts1D = (
-    64,
-    128,
-    256,
-    512,
-    1024,
-    # 2048,
-    # 4096,
-)
-
-cellCounts2D = (
-    # 16,
-    # 32,
-    # 64,
-    # 128,
-    # 256,
-    # 512,
-    # 1024,
-)
-
-cellCount = cellCounts2D if testCases[currentTestCaseIndex]['dimension'] == '2D' else cellCounts1D
-
-fluxSchemes = (
-    # 'KEP',
-    # 'KEEP',
-    'FourthOrderKEP',
-    # 'FourthOrderKEEP',
-    # 'Rusanov',
-)
-
-reconstructionMethods = (
-    'PiecewiseConstant',
-    # 'FirstOrder',
-    # 'LinearPolynomial',
-)
-
-filterTypes = {
-    1: 'sixthOrderCompact',
-    2: 'threePointSmoothing',
-    3: 'None',
-}
-
-cases = product(reconstructionMethods, fluxSchemes, cellCount)
 
 def printSolverPrefix(config) -> Literal['SimulationSkipped'] | Literal['SimulationExecuted']:
     #! Print configuration summary
@@ -76,7 +20,7 @@ def printSolverPrefix(config) -> Literal['SimulationSkipped'] | Literal['Simulat
     console.print(f"[bold cyan]Reconstruction Method: [/bold cyan][bold magenta]{config['reconstructionMethod']}[/bold magenta]", end=' | ')
     console.print(f"[bold cyan]Slope Limiter: [/bold cyan][bold magenta]{config['slopeLimiter']}[/bold magenta]", end=' | ')
     console.print(f"[bold cyan]Cell Count: [/bold cyan][bold magenta]({config['cellCount']['x']}, {config['cellCount']['y']})[/bold magenta]", end=' | ')
-    console.print(f"[bold cyan]Filter Type: [/bold cyan][bold magenta]{config['filterType']}[/bold magenta]")
+    console.print(f"[bold cyan]Filter Type: [/bold cyan][bold magenta]{config['filter']['type']} with factor {config['filter']['factor']:.1f}[/bold magenta]")
 
     SIMSTATUS = 'NotExecuted'
     _, fileName, fileExists = findFileFromConfig(config, 'solutionData')
@@ -95,11 +39,80 @@ def printSolverPrefix(config) -> Literal['SimulationSkipped'] | Literal['Simulat
     
     return SIMSTATUS
 
+# List of available test cases:
+# 1: Sod Shock Tube
+# 2: Shu-Osher Problem
+# 3: Rayleigh-Taylor Instability
+# 4: Taylor-Green Vortex
+# 5: Kelvin-Helmholtz Instability
+# 6: Isentropic Vortex
+
+currentTestCaseIndex = 1
+flags = {
+    'forceRerun': True,
+}
+
+cellCounts1D = (
+    64,
+    128,
+    256,
+    512,
+    1024,
+    2048,
+    # 4096,
+)
+
+cellCounts2D = (
+    16,
+    32,
+    64,
+    128,
+    256,
+    # 512,
+    # 1024,
+)
+
+cellBasedFluxSchemes = (
+    'KEP',
+    'KEEP',
+    'FourthOrderKEP',
+    'FourthOrderKEEP',
+)
+
+riemannFluxSchemes = (
+    # 'Averaging',
+    'Rusanov',
+    'Roe',
+    'RKEP',
+)
+
+reconstructionMethods = (
+    # 'PiecewiseConstant',
+    'LinearPolynomial',
+    # 'QuadraticPolynomial',
+    # 'WENO-3',
+)
+
+filterTypes = {
+    # 'sixthOrderCompact',
+    'threePointSmoothing',
+    'None',
+}
+
+# currentFluxSchemes = cellBasedFluxSchemes
+currentFluxSchemes = riemannFluxSchemes
+if currentFluxSchemes == cellBasedFluxSchemes:
+    reconstructionMethods = ('PiecewiseConstant',)  # Reconstruction is not needed for cell-based flux schemes
+
+cellCount = cellCounts2D if testCases[currentTestCaseIndex]['dimension'] == '2D' else cellCounts1D
+cases = product(currentFluxSchemes, reconstructionMethods, filterTypes, cellCount)
+
+runLogFile = './logs/runLog_' + datetime.now().strftime("%Y%m%d_%H%M%S") + '.log'
 for case in cases:
     testCaseName = testCases[currentTestCaseIndex]['name']
     testCaseConfig = importTestCaseConfig(testCaseName)
 
-    reconstructionMethod, fluxScheme, cellCount = case
+    fluxScheme, reconstructionMethod, filterType, cellCount = case
     cellCountX, cellCountY = computeCellCountXY(testCaseConfig['domain'], cellCount, testCases[currentTestCaseIndex]['dimension'])
 
     solverConfig = {
@@ -109,28 +122,39 @@ for case in cases:
             'model': 'None',
             'factor': 0,
         },
+        'filter': {
+            'type': filterType,
+            'factor': 1.0,
+        },
         'reconstructionMethod': reconstructionMethod,
-        'slopeLimiter': 'None',
-        'filterType': filterTypes[currentFilterIdx],
+        'slopeLimiter': 'vanAlbada',
         'cellCount': {
             'x': cellCountX,
             'y': cellCountY,
         },
-        'CFL': 0.5,
+        'CFL': 0.3,
         'timeIntegrator': 'SSPRK3',
         'saveInterval': 10,
+        
+        'testCaseConfig': testCaseConfig,
     }
-    if reconstructionMethod == 'MUSCL':
-        solverConfig['slopeLimiter'] = 'vanAlbada'
     
+    with open(runLogFile, 'a') as f:
+        f.write("=" * 150 + "\n")
+        f.write(f"Test Case: {testCases[currentTestCaseIndex]['displayName']}\n")
+        f.write(f"Numerical Flux Scheme: {fluxScheme} | Reconstruction Method: {reconstructionMethod} | Slope Limiter: {solverConfig['slopeLimiter']}\n")
+        f.write(f"Filter: {filterType} | Filter Factor: {solverConfig['filter']['factor']}\n")
+        f.write(f"Time Integrator: {solverConfig['timeIntegrator']} | CFL: {solverConfig['CFL']}\n")
+        f.write(f"Cell Count: ({cellCountX}, {cellCountY})\n")
+
     SIMSTATUS = printSolverPrefix(solverConfig)
     if SIMSTATUS == 'SimulationExecuted':
-        runComplete = runSimulation(solverConfig, testCaseConfig)
+        runComplete, finalValidTime, finalTimeIdx = runSimulation(solverConfig, testCaseConfig)
 
-    if runComplete:
-        iterationIdx = -1
-    else:
-        iterationIdx = -2
+    with open(runLogFile, 'a') as f:
+        f.write(f"Final Valid Time: {finalValidTime:.4f} seconds | Final Time Index: {finalTimeIdx}\n")
+        f.write(f"SIMULATION COMPLETED?: {'TRUE' if runComplete else 'FALSE'}\n")
     
+    iterationIdx = finalTimeIdx
     visualizer = testCaseConfig['visualizer']
     visualizer(solverConfig, iterationIndex=iterationIdx)

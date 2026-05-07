@@ -2,6 +2,7 @@ import numpy as np
 
 from physics.conversions import convertPrimitiveToConservative
 from .ic import initTGVortex
+from .visualizer import visualizeTGVortex
 
 def getCaseConfig():
     physicsConfig = {
@@ -35,7 +36,7 @@ def getCaseConfig():
 
     params = {
         'initialDensity': 1.0,
-        'initialMachNumber': 0.4,
+        'initialMachNumber': 0.05,
         'initialPressure': 1.0 / physicsConfig['gamma']
     }
 
@@ -49,7 +50,7 @@ def getCaseConfig():
         'physicsConfig': physicsConfig,
         'domain': domain,
         'parameters': params,
-        'directory': 'TGVortex/Mach0_4'
+        'visualizer': visualizeTGVortex
     }
     
     return testCaseConfig

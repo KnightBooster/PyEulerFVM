@@ -10,8 +10,9 @@ def initializeH5Database(solverConfig, testCaseConfig, grid):
     cellCountY = solverConfig['cellCount']['y']
     cfl = solverConfig['CFL']
     timeIntegrator = solverConfig['timeIntegrator']
-    filterType = solverConfig['filterType']
-    
+    filterType = solverConfig['filter']['type']
+    filterFactor = solverConfig['filter']['factor']
+
     _, fileName, _ = findFileFromConfig(solverConfig, 'solutionData')
     
     timeFrame = testCaseConfig['timeFrame']
@@ -51,6 +52,7 @@ def initializeH5Database(solverConfig, testCaseConfig, grid):
         file.attrs['boundaryType'] = [(face, boundaryConfig[face]['type']) for face in boundaryConfig]
         file.attrs['conservedVariables'] = ['rho', 'rhoU', 'rhoV', 'rhoE']
         file.attrs['filterType'] = filterType
+        file.attrs['filterFactor'] = filterFactor
 
         file.attrs['timeFrame'] = timeFrame
         file.attrs['timeIntegrationScheme'] = timeIntegrator

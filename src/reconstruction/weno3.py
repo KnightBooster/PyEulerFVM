@@ -1,81 +1,153 @@
+import numpy as np
+
 def reconstructWENO3(solution, ghostCellCount, direction, limiterFunction=None):
+    epsilon = 1e-12  # avoid division by zero
+
     ng = ghostCellCount
-    eps = 1e-6
+    rng = 1
+    eng = ng - rng
+    
+    _, eNx, eNy = solution.shape
+    nX = eNx - 2*ng
+    nY = eNy - 2*ng
 
+    realCells = slice(ng, -ng)
+
+    U_im1 = slice(eng - 1, nX + eng + 1 - 1)
+    U_i = slice(eng, nX + eng + 1)
+    U_ip1 = slice(eng + 1, nX + eng + 1 + 1)
+    # U_ip2 = slice(eng + 2, nX + eng + 1 + 2)
+    
+    U_jm1 = slice(eng - 1, nY + eng + 1 - 1)
+    U_j = slice(eng, nY + eng + 1)
+    U_jp1 = slice(eng + 1, nY + eng + 1 + 1)
+    # U_jp2 = slice(eng + 2, nY + eng + 1 + 2)
+
+    # ---------------------------------------------------------
+    # X-DIRECTION RECONSTRUCTION
+    # ---------------------------------------------------------
     if direction == 'x':
-        U_im1 = solution[:, ng-1:-ng-1, ng:-ng]
-        U_i   = solution[:, ng:-ng,     ng:-ng]
-        U_ip1 = solution[:, ng+1:-ng+1, ng:-ng]
-        U_ip2 = solution[:, ng+2:-ng+2, ng:-ng]
 
-        # ----- LEFT STATE -----
-        q0_L = 0.5 * (3*U_i - U_im1)
-        q1_L = 0.5 * (U_i + U_ip1)
+        # =====================================================
+        # LEFT STATE at i+1/2
+        # =====================================================
 
-        beta0_L = (U_i - U_im1)**2
-        beta1_L = (U_ip1 - U_i)**2
+        u_im1 = solution[:, U_im1, realCells]
+        u_i   = solution[:, U_i, realCells]
+        u_ip1 = solution[:, U_ip1, realCells]
 
-        d0, d1 = 1/3, 2/3
+        # Candidate polynomials
+        q0 = (-0.5 * u_im1) + (1.5 * u_i)
+        q1 = (0.5 * u_i) + (0.5 * u_ip1)
 
-        alpha0 = d0 / (eps + beta0_L)**2
-        alpha1 = d1 / (eps + beta1_L)**2
+        # Smoothness indicators
+        beta0 = (u_i - u_im1)**2
+        beta1 = (u_ip1 - u_i)**2
 
-        w0 = alpha0 / (alpha0 + alpha1)
-        w1 = alpha1 / (alpha0 + alpha1)
+        # Linear weights
+        d0 = 1.0 / 3.0
+        d1 = 2.0 / 3.0
 
-        leftState = w0 * q0_L + w1 * q1_L
+        # Nonlinear weights
+        alpha0 = d0 / (epsilon + beta0)**2
+        alpha1 = d1 / (epsilon + beta1)**2
 
-        # ----- RIGHT STATE -----
-        q0_R = 0.5 * (3*U_ip1 - U_ip2)
-        q1_R = 0.5 * (U_i + U_ip1)
+        alphaSum = alpha0 + alpha1
 
-        beta0_R = (U_ip2 - U_ip1)**2
-        beta1_R = (U_ip1 - U_i)**2
+        w0 = alpha0 / alphaSum
+        w1 = alpha1 / alphaSum
 
-        alpha0 = d0 / (eps + beta0_R)**2
-        alpha1 = d1 / (eps + beta1_R)**2
+        leftState = (w0 * q0) + (w1 * q1)
 
-        w0 = alpha0 / (alpha0 + alpha1)
-        w1 = alpha1 / (alpha0 + alpha1)
+        # =====================================================
+        # RIGHT STATE at i+1/2
+        # =====================================================
 
-        rightState = w0 * q0_R + w1 * q1_R
+        u_i   = solution[:, U_i, realCells]
+        u_ip1 = solution[:, U_ip1, realCells]
+        u_im1 = solution[:, U_im1, realCells]
 
+        # Candidate polynomials
+        q0 = (-0.5 * u_ip1) + (1.5 * u_i)
+        q1 = (0.5 * u_i) + (0.5 * u_im1)
+
+        # Smoothness indicators
+        beta0 = (u_ip1 - u_i)**2
+        beta1 = (u_i - u_im1)**2
+
+        # Linear weights
+        d0 = 1.0 / 3.0
+        d1 = 2.0 / 3.0
+
+        # Nonlinear weights
+        alpha0 = d0 / (epsilon + beta0)**2
+        alpha1 = d1 / (epsilon + beta1)**2
+
+        alphaSum = alpha0 + alpha1
+
+        w0 = alpha0 / alphaSum
+        w1 = alpha1 / alphaSum
+
+        rightState = (w0 * q0) + (w1 * q1)
+
+    # ---------------------------------------------------------
+    # Y-DIRECTION RECONSTRUCTION
+    # ---------------------------------------------------------
     elif direction == 'y':
-        U_jm1 = solution[:, ng:-ng, ng-1:-ng-1]
-        U_j   = solution[:, ng:-ng, ng:-ng]
-        U_jp1 = solution[:, ng:-ng, ng+1:-ng+1]
-        U_jp2 = solution[:, ng:-ng, ng+2:-ng+2]
 
-        # LEFT
-        q0_L = 0.5 * (3*U_j - U_jm1)
-        q1_L = 0.5 * (U_j + U_jp1)
+        # =====================================================
+        # LEFT STATE at j+1/2
+        # =====================================================
 
-        beta0_L = (U_j - U_jm1)**2
-        beta1_L = (U_jp1 - U_j)**2
+        u_jm1 = solution[:, realCells, U_jm1]
+        u_j   = solution[:, realCells, U_j]
+        u_jp1 = solution[:, realCells, U_jp1]
 
-        d0, d1 = 1/3, 2/3
+        q0 = (-0.5 * u_jm1) + (1.5 * u_j)
+        q1 = (0.5 * u_j) + (0.5 * u_jp1)
 
-        alpha0 = d0 / (eps + beta0_L)**2
-        alpha1 = d1 / (eps + beta1_L)**2
+        beta0 = (u_j - u_jm1)**2
+        beta1 = (u_jp1 - u_j)**2
 
-        w0 = alpha0 / (alpha0 + alpha1)
-        w1 = alpha1 / (alpha0 + alpha1)
+        d0 = 1.0 / 3.0
+        d1 = 2.0 / 3.0
 
-        leftState = w0 * q0_L + w1 * q1_L
+        alpha0 = d0 / (epsilon + beta0)**2
+        alpha1 = d1 / (epsilon + beta1)**2
 
-        # RIGHT
-        q0_R = 0.5 * (3*U_jp1 - U_jp2)
-        q1_R = 0.5 * (U_j + U_jp1)
+        alphaSum = alpha0 + alpha1
 
-        beta0_R = (U_jp2 - U_jp1)**2
-        beta1_R = (U_jp1 - U_j)**2
+        w0 = alpha0 / alphaSum
+        w1 = alpha1 / alphaSum
 
-        alpha0 = d0 / (eps + beta0_R)**2
-        alpha1 = d1 / (eps + beta1_R)**2
+        leftState = (w0 * q0) + (w1 * q1)
 
-        w0 = alpha0 / (alpha0 + alpha1)
-        w1 = alpha1 / (alpha0 + alpha1)
+        # =====================================================
+        # RIGHT STATE at j+1/2
+        # =====================================================
 
-        rightState = w0 * q0_R + w1 * q1_R
+        u_j   = solution[:, realCells, U_j]
+        u_jp1 = solution[:, realCells, U_jp1]
+        u_jm1 = solution[:, realCells, U_jm1]
 
+        q0 = (-0.5 * u_jp1) + (1.5 * u_j)
+        q1 = (0.5 * u_j) + (0.5 * u_jm1)
+
+        beta0 = (u_jp1 - u_j)**2
+        beta1 = (u_j - u_jm1)**2
+
+        d0 = 1.0 / 3.0
+        d1 = 2.0 / 3.0
+
+        alpha0 = d0 / (epsilon + beta0)**2
+        alpha1 = d1 / (epsilon + beta1)**2
+
+        alphaSum = alpha0 + alpha1
+
+        w0 = alpha0 / alphaSum
+        w1 = alpha1 / alphaSum
+
+        rightState = (w0 * q0) + (w1 * q1)
+        
     return leftState, rightState
+

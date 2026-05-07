@@ -1,6 +1,6 @@
 import numpy as np
 
-from .averaging import computeAveragedFlux
+from ..averaging import computeAveragedFlux
 from dissipationModels import computeDissipation
 
 def computeRusanovFlux(leftState, rightState, direction, gamma):    

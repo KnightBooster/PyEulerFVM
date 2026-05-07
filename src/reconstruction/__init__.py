@@ -1,8 +1,6 @@
 from .piecewiseConstant import reconstructPiecewiseConstant
 from .linearPolynomial import reconstructLinearPolynomial
 from .quadraticPolynomial import reconstructQuadraticPolynomial
-from .fourthOrder import reconstructFourthOrder
-
 from .weno3 import reconstructWENO3
 
 from physics.conversions import convertConservativeToPrimitive, convertPrimitiveToConservative
@@ -26,10 +24,6 @@ reconstructionSchemes = {
         'function': reconstructWENO3,
         'ghostCellCount': 2,
     },
-    "FourthOrder": {
-        'function': reconstructFourthOrder,
-        'ghostCellCount': 3,
-    },
 }
 
 def applyReconstruction(method, solution, ghostCellCount, direction, limiter=None, gamma=1.4):
@@ -45,7 +39,7 @@ def applyReconstruction(method, solution, ghostCellCount, direction, limiter=Non
     
     solution = convertConservativeToPrimitive(solution, gamma)
     
-    leftState, rightState = reconstructionSchemes[method](solution, ghostCellCount, direction, limiterFunction)
+    leftState, rightState = reconstructionSchemes[method]['function'](solution, ghostCellCount, direction, limiterFunction)
     
     leftState = convertPrimitiveToConservative(leftState, gamma)
     rightState = convertPrimitiveToConservative(rightState, gamma)
