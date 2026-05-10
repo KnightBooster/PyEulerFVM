@@ -42,7 +42,7 @@ def getCaseConfig():
 
     testCaseConfig = {
         'initializer': initKHInstability,
-        'timeFrame': (0.0, 2.0),
+        'timeFrame': (0.0, 5.0),
         'boundary': boundaryConfig,
         'physicsConfig': physicsConfig,
         'domain': domain,

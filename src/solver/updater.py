@@ -12,7 +12,9 @@ def updateSolution(timestep, solution, grid, solverConfig, testCaseConfig):
     residualFunction = partial(computeResidual, grid=grid, solverConfig=solverConfig, testCaseConfig=testCaseConfig)
     solution = integrateSolution(timeIntegrator, solution, timestep, residualFunction)
     
+    # TODO: Try filtering only pressure, keep rho, u, v unfiltered
+    # TODO: Try filtering with 6th order filter on pressure
     if solverConfig['filter']['type'] not in [None, 'None']:
-        solution = solverConfig['filter']['factor'] * applyFilter(solverConfig['filter']['type'], solution, ghostCellCount)
+        solution = applyFilter(solverConfig['filter'], solution, ghostCellCount)
 
     return solution

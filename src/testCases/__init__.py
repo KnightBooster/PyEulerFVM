@@ -1,5 +1,6 @@
 from .IsentropicVortex.case import getCaseConfig as getIsentropicVortex
 from .KHInstability.case import getCaseConfig as getKHInstability
+from .KHInstability2.case import getCaseConfig as getKHInstability2
 from .RTInstability.case import getCaseConfig as getRTInstability
 from .ShuOsher.case import getCaseConfig as getShuOsher
 from .SodShockTube.case import getCaseConfig as getSodShockTube
@@ -43,7 +44,13 @@ testCases = {
         'displayName': 'Isentropic Vortex',
         'dimension': '2D',
         'caseConfigFunction': getIsentropicVortex,
-    },    
+    },
+    7: {
+        'name': 'KHInstability2',
+        'displayName': 'Kelvin-Helmholtz Instability',
+        'dimension': '2D',
+        'caseConfigFunction': getKHInstability2,
+    },
 }
 
 def importTestCaseConfig(caseName):

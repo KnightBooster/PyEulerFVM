@@ -10,18 +10,22 @@ from .slopeLimiters import slopeLimiterTypes
 reconstructionSchemes = {
     "PiecewiseConstant": {
         'function': reconstructPiecewiseConstant,
+        'displayName': 'Piecewise Constant',
         'ghostCellCount': 1,
     },
     "LinearPolynomial": {
         'function': reconstructLinearPolynomial,
+        'displayName': 'Linear Polynomial',
         'ghostCellCount': 2,
     },
     'QuadraticPolynomial': {
         'function': reconstructQuadraticPolynomial,
+        'displayName': 'Quadratic Polynomial',
         'ghostCellCount': 2,
     },
     "WENO-3": {
         'function': reconstructWENO3,
+        'displayName': 'WENO-3',
         'ghostCellCount': 2,
     },
 }

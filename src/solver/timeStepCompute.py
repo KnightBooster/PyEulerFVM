@@ -3,14 +3,13 @@ from physics.conversions import convertConservativeToPrimitive
 
 def computeTimeStep(solution, cellWidth, CFL, gamma=1.4):
 
+    epsilon = 1e-8
     rho, u, v, p = convertConservativeToPrimitive(solution, gamma)
 
-    try:
-        a = np.sqrt(gamma * p / rho)
-    except RuntimeWarning:
-        print("Warning: Encountered invalid values during sound speed calculation. Check the input solution for physical consistency.")
-        print(f"Minimum Density: {np.min(rho)}, Minimum Pressure: {np.min(p)}")
-
+    a = np.sqrt(gamma * p / (rho + epsilon))
+    if np.any(a <= 0):
+        raise ValueError("Non-physical state detected: negative or zero speed of sound")
+    
     maxWaveSpeedX = np.max(np.abs(u) + a)
     maxWaveSpeedY = np.max(np.abs(v) + a)
 

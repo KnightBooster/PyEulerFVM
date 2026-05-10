@@ -24,15 +24,11 @@ def convertConservativeToPrimitive(conservedStates: np.ndarray, gamma: float = 1
             pressure = (gamma - 1) * density * (specificEnergy - 0.5 * |velocity|^2)
             where specificEnergy = totalEnergy / density
     """
+    EPSILON = 1e-12
 
-    density = conservedStates[0]
+    density = conservedStates[0] + EPSILON
     momentum = conservedStates[1:-1]
     totalEnergy = conservedStates[-1]
-    
-    if np.any(conservedStates[0] <= 0):
-        print(f"\nNon-positive density detected in conserved state during conversion (call from convertConservativeToPrimitive()). Minimum density value: {np.min(conservedStates[0])}")
-        print("Clipping density to a small positive value to avoid numerical issues during conversion.")
-        density = np.clip(density, 1e-8, None)
     
     velocity = momentum / density
     kineticEnergy = 0.5 * np.sum(velocity**2, axis=0)
@@ -51,15 +47,11 @@ def convertPrimitiveToConservative(primitiveStates: np.ndarray, gamma: float = 1
     """
         The shape of primitiveStates is expected to be (nVars, *nCells), where nVars is the number of variables in the primitive state (e.g., 4 for 2D Euler: [density, velocity_x, velocity_y, pressure]) and nCells represents the shape of the grid (e.g., (nx, ny)). The function will convert each cell's primitive state to its corresponding conserved state.
     """
+    EPSILON = 1e-12
     
-    density = primitiveStates[0]
+    density = primitiveStates[0] + EPSILON
     velocity = primitiveStates[1:-1]
-    pressure = primitiveStates[-1]
-    
-    if np.any(primitiveStates[0] <= 0):
-        print(f"\nNon-positive density detected in primitive state during conversion (call from convertPrimitiveToConservative()). Minimum density value: {np.min(primitiveStates[0])}")
-        print("Clipping density to a small positive value to avoid numerical issues during conversion.")
-        density = np.clip(density, 1e-8, None)
+    pressure = primitiveStates[-1] + EPSILON
     
     conservedStates = np.zeros_like(primitiveStates, dtype=np.float64)
 

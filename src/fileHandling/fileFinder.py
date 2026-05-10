@@ -25,6 +25,7 @@ def findFileFromConfig(config, fileType):
     
     filterType = config['filter']['type']
     filterFactor = config['filter']['factor']
+    filterVariables = config['filter']['variables']
     
     # --------------------------------------------------------------------------------------------------------------------
     
@@ -63,8 +64,9 @@ def findFileFromConfig(config, fileType):
         directoryPath += f'noAddedDissipation/'
     
     # e. Level 5: Based on filtering
+    vars = ''.join([var[0] for var in filterVariables])  # e.g., 'p' for pressure only, 'ruvp' for all variables
     if filterType not in [None, 'None']:
-        directoryPath += f'filtered_{filterFactor:.1f}x{filterType}/'
+        directoryPath += f'filtered_{vars}_{filterFactor:.1f}x{filterType}/'
     else:
         directoryPath += f'unfiltered/'
 

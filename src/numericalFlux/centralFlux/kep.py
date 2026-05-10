@@ -8,8 +8,8 @@ def computeKEPFlux(solution, direction, ghostCellCount, gamma):
 
     if direction == 'x':
         U_i = solution[:, :-1, ng:-ng]
-        U_ip1 = solution[:, 1:, ng:-ng]
-        V_i = primitive[:, :-1, ng:-ng]
+        U_ip1 = solution[:, 1:, ng:-ng] 
+        V_i = primitive[:, :-1, ng:-ng]     
         V_ip1 = primitive[:, 1:, ng:-ng]
     else:
         U_i = solution[:, ng:-ng, :-1]

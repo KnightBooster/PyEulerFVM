@@ -1,0 +1,53 @@
+import numpy as np
+
+from physics.conversions import convertPrimitiveToConservative
+from .ic import initKHInstability
+from .visualizer import plotDensity
+
+def getCaseConfig():
+    physicsConfig = {
+        'gamma': 1.4,
+        'gravity': 0
+    }
+
+    boundaryConfig = {
+        'left': {
+            'type': 'periodic',
+            'value': None
+            },
+        'right': {
+            'type': 'periodic',
+            'value': None
+            },
+        'bottom': {
+            'type': 'periodic',
+            'value': None
+            },
+        'top': {
+            'type': 'periodic',
+            'value': None
+            }
+    }
+    for face in boundaryConfig:
+        if boundaryConfig[face]['type'] == 'dirichlet':
+            boundaryConfig[face]['value'] = convertPrimitiveToConservative(boundaryConfig[face]['value'], physicsConfig['gamma'])
+
+    domain = {
+        'x': (-0.5, 0.5),
+        'y': (-0.5, 0.5)
+    }
+
+    params = {
+    }
+
+    testCaseConfig = {
+        'initializer': initKHInstability,
+        'timeFrame': (0.0, 2.0),
+        'boundary': boundaryConfig,
+        'physicsConfig': physicsConfig,
+        'domain': domain,
+        'parameters': params,
+        'visualizer': plotDensity,
+    }
+    
+    return testCaseConfig

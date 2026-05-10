@@ -12,15 +12,32 @@ from fileHandling.fileFinder import findFileFromConfig
 from testCases import importTestCaseConfig, testCases
 from meshing.cellCounter import computeCellCountXY
 
-def printSolverPrefix(config) -> Literal['SimulationSkipped'] | Literal['SimulationExecuted']:
+from numericalFlux import fluxSchemes
+from reconstruction import reconstructionSchemes
+from filtering import filterTypes
+
+parser = argparse.ArgumentParser(description="Euler 2D Solver")
+parser.add_argument('--forceRerun', type=bool, default=False, help='Force rerun of simulations even if solution data file already exists')
+parser.add_argument('--log', type=bool, default=False, help='Enable logging of simulation runs to a file')
+parser.add_argument('--testCase', type=int, default=5, help='Index of the test case to run', required=True)
+parser.add_help = True
+args = parser.parse_args()
+
+def printSolverPrefix(config, cases) -> Literal['SimulationSkipped'] | Literal['SimulationExecuted']:
     #! Print configuration summary
     console = Console()
-    console.print(f"\n[bold cyan]Test Case: [/bold cyan][bold magenta]{testCases[currentTestCaseIndex]['displayName']}[/bold magenta]", end=' | ')
-    console.print(f"[bold cyan]Numerical Flux Scheme: [/bold cyan][bold magenta]{config['numericalFluxScheme']}[/bold magenta]", end=' | ')
-    console.print(f"[bold cyan]Reconstruction Method: [/bold cyan][bold magenta]{config['reconstructionMethod']}[/bold magenta]", end=' | ')
+    console.print(f"\n[bold cyan]Current Run:[/bold cyan] [bold magenta]Case {cases.index(case) + 1} of {len(list(cases))}[/bold magenta]", end='\n')
+
+    console.print(f"[bold cyan]Test Case: [/bold cyan][bold magenta]{testCases[currentTestCaseIndex]['displayName']}[/bold magenta]", end='\n')
+
+    console.print(f"[bold cyan]Numerical Flux Scheme: [/bold cyan][bold magenta]{fluxSchemes[config['numericalFluxScheme']]['displayName']}[/bold magenta]", end=' | ')
+    console.print(f"[bold cyan]Reconstruction Method: [/bold cyan][bold magenta]{reconstructionSchemes[config['reconstructionMethod']]['displayName']}[/bold magenta]", end=' | ')
     console.print(f"[bold cyan]Slope Limiter: [/bold cyan][bold magenta]{config['slopeLimiter']}[/bold magenta]", end=' | ')
+    console.print(f"[bold cyan]Filter Type: [/bold cyan][bold magenta]{filterTypes[config['filter']['type']]['displayName']} with factor {config['filter']['factor']:.1f}[/bold magenta]")
+
     console.print(f"[bold cyan]Cell Count: [/bold cyan][bold magenta]({config['cellCount']['x']}, {config['cellCount']['y']})[/bold magenta]", end=' | ')
-    console.print(f"[bold cyan]Filter Type: [/bold cyan][bold magenta]{config['filter']['type']} with factor {config['filter']['factor']:.1f}[/bold magenta]")
+    console.print(f"[bold cyan]Time Integrator: [/bold cyan][bold magenta]{config['timeIntegrator']}[/bold magenta]", end=' | ')
+    console.print(f"[bold cyan]CFL: [/bold cyan][bold magenta]{config['CFL']}[/bold magenta]", end='\n')
 
     SIMSTATUS = 'NotExecuted'
     _, fileName, fileExists = findFileFromConfig(config, 'solutionData')
@@ -46,10 +63,12 @@ def printSolverPrefix(config) -> Literal['SimulationSkipped'] | Literal['Simulat
 # 4: Taylor-Green Vortex
 # 5: Kelvin-Helmholtz Instability
 # 6: Isentropic Vortex
+# 7: Kelvin-Helmholtz Instability 2
 
-currentTestCaseIndex = 1
+currentTestCaseIndex = args.testCase
 flags = {
-    'forceRerun': True,
+    'forceRerun': args.forceRerun,
+    'log': args.log,
 }
 
 cellCounts1D = (
@@ -63,12 +82,12 @@ cellCounts1D = (
 )
 
 cellCounts2D = (
-    16,
-    32,
-    64,
-    128,
-    256,
-    # 512,
+    # 16,
+    # 32,
+    # 64,
+    # 128,
+    # 256,
+    512,
     # 1024,
 )
 
@@ -87,33 +106,39 @@ riemannFluxSchemes = (
 )
 
 reconstructionMethods = (
-    # 'PiecewiseConstant',
+    'PiecewiseConstant',
     'LinearPolynomial',
     # 'QuadraticPolynomial',
     # 'WENO-3',
 )
 
-filterTypes = {
-    # 'sixthOrderCompact',
-    'threePointSmoothing',
+filters = {
+    # 'SixthOrderCompact',
+    'ThreePointSmoothing',
     'None',
 }
 
-# currentFluxSchemes = cellBasedFluxSchemes
-currentFluxSchemes = riemannFluxSchemes
-if currentFluxSchemes == cellBasedFluxSchemes:
-    reconstructionMethods = ('PiecewiseConstant',)  # Reconstruction is not needed for cell-based flux schemes
-
 cellCount = cellCounts2D if testCases[currentTestCaseIndex]['dimension'] == '2D' else cellCounts1D
-cases = product(currentFluxSchemes, reconstructionMethods, filterTypes, cellCount)
+riemannCases = product(riemannFluxSchemes, reconstructionMethods, filters, cellCount)
+centralCases = product(cellBasedFluxSchemes, ['PiecewiseConstant',], filters, cellCount)
+cases = list(centralCases) + list(riemannCases)
 
-runLogFile = './logs/runLog_' + datetime.now().strftime("%Y%m%d_%H%M%S") + '.log'
+if flags['log']:
+    runLogFile = './logs/runLog_' + datetime.now().strftime("%Y%m%d_%H%M%S") + '.log'
+    with open(runLogFile, 'w') as f:
+        f.write(f"Run Log for Euler 2D Solver - {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n")
+        f.write(f"Total Cases to run: {len(list(cases))}\n")
+        f.write("=" * 150 + "\n")        
+
 for case in cases:
     testCaseName = testCases[currentTestCaseIndex]['name']
     testCaseConfig = importTestCaseConfig(testCaseName)
 
     fluxScheme, reconstructionMethod, filterType, cellCount = case
     cellCountX, cellCountY = computeCellCountXY(testCaseConfig['domain'], cellCount, testCases[currentTestCaseIndex]['dimension'])
+
+    if fluxScheme in cellBasedFluxSchemes:
+        reconstructionMethod = 'PiecewiseConstant'
 
     solverConfig = {
         'testCaseName': testCaseName,
@@ -125,9 +150,10 @@ for case in cases:
         'filter': {
             'type': filterType,
             'factor': 1.0,
+            'variables': ['p',],
         },
         'reconstructionMethod': reconstructionMethod,
-        'slopeLimiter': 'vanAlbada',
+        'slopeLimiter': 'None',
         'cellCount': {
             'x': cellCountX,
             'y': cellCountY,
@@ -138,22 +164,32 @@ for case in cases:
         
         'testCaseConfig': testCaseConfig,
     }
+    if reconstructionMethod == 'LinearPolynomial' and fluxScheme in riemannFluxSchemes:
+        solverConfig['slopeLimiter'] = 'vanAlbada'
     
-    with open(runLogFile, 'a') as f:
-        f.write("=" * 150 + "\n")
-        f.write(f"Test Case: {testCases[currentTestCaseIndex]['displayName']}\n")
-        f.write(f"Numerical Flux Scheme: {fluxScheme} | Reconstruction Method: {reconstructionMethod} | Slope Limiter: {solverConfig['slopeLimiter']}\n")
-        f.write(f"Filter: {filterType} | Filter Factor: {solverConfig['filter']['factor']}\n")
-        f.write(f"Time Integrator: {solverConfig['timeIntegrator']} | CFL: {solverConfig['CFL']}\n")
-        f.write(f"Cell Count: ({cellCountX}, {cellCountY})\n")
+    if flags['log']:
+        with open(runLogFile, 'a') as f:
+            f.write("=" * 150 + "\n")
+            f.write(f"Current run case {cases.index(case) + 1} of {len(list(cases))}\n")
+            f.write(f"Test Case: {testCases[currentTestCaseIndex]['displayName']}\n")
+            f.write(f"Numerical Flux Scheme: {fluxScheme} | Reconstruction Method: {reconstructionMethod} | Slope Limiter: {solverConfig['slopeLimiter']}\n")
+            f.write(f"Filter: {filterType} | Filter Factor: {solverConfig['filter']['factor']}\n")
+            f.write(f"Time Integrator: {solverConfig['timeIntegrator']} | CFL: {solverConfig['CFL']}\n")
+            f.write(f"Cell Count: ({cellCountX}, {cellCountY})\n")
 
-    SIMSTATUS = printSolverPrefix(solverConfig)
+    SIMSTATUS = printSolverPrefix(solverConfig, cases)
     if SIMSTATUS == 'SimulationExecuted':
         runComplete, finalValidTime, finalTimeIdx = runSimulation(solverConfig, testCaseConfig)
+    elif SIMSTATUS == 'SimulationSkipped':
+        runComplete = False
+        finalValidTime = 0.0
+        finalTimeIdx = -1
+        # If the simulation is skipped, we can still visualize the existing results
 
-    with open(runLogFile, 'a') as f:
-        f.write(f"Final Valid Time: {finalValidTime:.4f} seconds | Final Time Index: {finalTimeIdx}\n")
-        f.write(f"SIMULATION COMPLETED?: {'TRUE' if runComplete else 'FALSE'}\n")
+    if flags['log']:
+        with open(runLogFile, 'a') as f:
+            f.write(f"Final Valid Time: {finalValidTime:.4f} seconds | Final Time Index: {finalTimeIdx}\n")
+            f.write(f"SIMULATION COMPLETED?: {'TRUE' if runComplete else 'FALSE'}\n")
     
     iterationIdx = finalTimeIdx
     visualizer = testCaseConfig['visualizer']
