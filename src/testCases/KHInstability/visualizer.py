@@ -4,8 +4,10 @@ import matplotlib.pyplot as plt
 
 from fileHandling.fileFinder import findFileFromConfig
 
-def plotDensity(solverConfig, iterationIndex=-1):
-    _, dataFile, _ = findFileFromConfig(solverConfig, 'solutionData')
+plt.style.use('./styles/thesis.mplstyle')
+
+def plotDensity(solverConfig, fileIOConfig, iterationIndex=-1):
+    _, dataFile, _ = findFileFromConfig(solverConfig, fileIOConfig, 'solutionData')
 
     file = h5py.File(dataFile, 'r')
     density = file['rho']
@@ -25,25 +27,27 @@ def plotDensity(solverConfig, iterationIndex=-1):
     if iterationIndex < 0:
         iterationIndex = iterationsCount + iterationIndex
     
+    cmapStyle = 'cividis'
     fig, ax = plt.subplots()
 
-    colouredContour = ax.contourf(X, Y, density[iterationIndex], levels=100, cmap='plasma')
-    # ax.contour(X, Y, density[iterationIndex], levels=25, colors='black', linewidths=0.5, alpha=0.7, vmin=np.min(density[iterationIndex]), vmax=np.max(density[iterationIndex]))
+    colouredContour = ax.contourf(X, Y, density[iterationIndex], levels=100, cmap=cmapStyle)
+    colouredContour.set_rasterized(True)    
     
     # Horizontal Colorbar
-    cbar = plt.colorbar(colouredContour, orientation='horizontal', pad=0.1)
+    cbar = plt.colorbar(colouredContour, orientation='horizontal', pad=0.22, aspect=30, shrink=0.8)
     cbar.set_label('Density')
     
-    ax.set_title(f'{titleName}: Density Field at time {solutionTime[iterationIndex]:.4f}', fontsize=16)
-    ax.set_xlabel('x')
-    ax.set_ylabel('y')
+    # ax.set_title(f'Solution Time: {solutionTime[iterationIndex]:.4f}')
+
+    ax.set_xlim(-1.0, 1.0)
+    ax.set_ylim(0.2, 0.8)
     
     ax.set_aspect('equal')
     plt.tight_layout()
     
-    plotFileDir = findFileFromConfig(solverConfig, 'visualization')[0]
-    plotFile = plotFileDir + f'density_t={solutionTime[iterationIndex]:.4f}s.png'
+    plotFileDir = findFileFromConfig(solverConfig, fileIOConfig, 'visualization')[0]
+    plotFile = plotFileDir + f'density_t={solutionTime[iterationIndex]:.4f}s.pdf'
     
-    print(f"Density plot created for iteration {iterationIndex}. Saving to {plotFile} with dpi=300")
-    plt.savefig(f'{plotFile}', dpi=300)
+    print(f"Density plot created for iteration {iterationIndex}. Saving to {plotFile} with dpi=600")
+    plt.savefig(f'{plotFile}', dpi=600)
     plt.close()

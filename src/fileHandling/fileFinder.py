@@ -1,50 +1,51 @@
 import os
 from numericalFlux import fluxSchemes
 
-def findFileFromConfig(config, fileType):
+def findFileFromConfig(solverConfig, fileIOConfig, fileType):
     fileNames = {
         'solutionData': 'solution.h5',
         'visualization': 'None',
         'solverLog': 'simulation.log'
     }
         
-    testCaseName = config['testCaseName']
+    testCaseName = solverConfig['testCaseName']
     
-    numericalFluxScheme = config['numericalFluxScheme']
-    reconstructionMethod = config['reconstructionMethod']
-    slopeLimiter = config['slopeLimiter']
+    numericalFluxScheme = solverConfig['numericalFluxScheme']
+    reconstructionMethod = solverConfig['reconstructionMethod']
+    slopeLimiter = solverConfig['slopeLimiter']
     
-    dissipationModel = config['dissipation']['model']
-    dissipationFactor = config['dissipation']['factor'] 
+    dissipationModel = solverConfig['dissipation']['model']
+    dissipationFactor = solverConfig['dissipation']['factor'] 
     
-    cellCountX = config['cellCount']['x']
-    cellCountY = config['cellCount']['y']
+    cellCountX = solverConfig['cellCount']['x']
+    cellCountY = solverConfig['cellCount']['y']
     
-    CFL = config['CFL']
-    timeIntegrator = config['timeIntegrator']
+    CFL = solverConfig['CFL']
+    timeIntegrator = solverConfig['timeIntegrator']
     
-    filterType = config['filter']['type']
-    filterFactor = config['filter']['factor']
-    filterVariables = config['filter']['variables']
+    filterType = solverConfig['filter']['type']
+    filterFactor = solverConfig['filter']['factor']
+    filterVariables = solverConfig['filter']['variables']
+    filterWhenToApply = solverConfig['filter']['whenToApply']
     
     # --------------------------------------------------------------------------------------------------------------------
     
     # 1. Construct the directory path based on the configuration parameters and create it if it doesn't exist
-    directoryPath = './'
+    directoryPath = ''
     
     # a. Level 1: Based on file type (solution data, visualization, logs)
     fileDirectories = {
-        'solutionData': 'data',
-        'visualization': 'visualization',
-        'solverLog': 'data'
+        'solutionData': fileIOConfig['dataDirectory'],
+        'visualization': fileIOConfig['visualizationDirectory'],
+        'solverLog': fileIOConfig['logDirectory']
     }
     directoryPath += f'{fileDirectories[fileType]}/'
     
     # b. Level 2: Based on test case name (e.g., TGVortex, ShockTube, etc.)
     if testCaseName == 'TGVortex':
-        testCaseConfig = config['testCaseConfig']
+        testCaseConfig = solverConfig['testCaseConfig']
         machNumber = testCaseConfig['parameters']['initialMachNumber']
-        directoryPath += f'{testCaseName}/Mach{machNumber:.2f}/'
+        directoryPath += f'{testCaseName}/Mach{machNumber}/'
     else:
         directoryPath += f'{testCaseName}/'
         
@@ -67,6 +68,10 @@ def findFileFromConfig(config, fileType):
     vars = ''.join([var[0] for var in filterVariables])  # e.g., 'p' for pressure only, 'ruvp' for all variables
     if filterType not in [None, 'None']:
         directoryPath += f'filtered_{vars}_{filterFactor:.1f}x{filterType}/'
+        if filterWhenToApply == 'afterEachRKStage':
+            directoryPath += f'afterEachRKStage/'
+        elif filterWhenToApply == 'afterAllRKStages':
+            directoryPath += f'afterAllRKStages/'
     else:
         directoryPath += f'unfiltered/'
 

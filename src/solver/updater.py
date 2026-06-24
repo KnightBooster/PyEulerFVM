@@ -10,11 +10,16 @@ def updateSolution(timestep, solution, grid, solverConfig, testCaseConfig):
     ghostCellCount=grid.ghostCellCount
 
     residualFunction = partial(computeResidual, grid=grid, solverConfig=solverConfig, testCaseConfig=testCaseConfig)
-    solution = integrateSolution(timeIntegrator, solution, timestep, residualFunction)
+    
+    filterFunction = None
+    if solverConfig['filter']['type'] not in [None, 'None'] and solverConfig['filter']['whenToApply'] == 'afterEachRKStage':
+        filterFunction = partial(applyFilter, solverConfig['filter'], ghostCellCount=ghostCellCount)
+    
+    solution = integrateSolution(timeIntegrator, solution, timestep, residualFunction, filterFunction)
     
     # TODO: Try filtering only pressure, keep rho, u, v unfiltered
     # TODO: Try filtering with 6th order filter on pressure
-    if solverConfig['filter']['type'] not in [None, 'None']:
+    if solverConfig['filter']['type'] not in [None, 'None'] and solverConfig['filter']['whenToApply'] == 'afterAllRKStages':
         solution = applyFilter(solverConfig['filter'], solution, ghostCellCount)
 
     return solution

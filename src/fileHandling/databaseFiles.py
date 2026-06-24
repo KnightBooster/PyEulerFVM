@@ -1,7 +1,7 @@
 import h5py
 from fileHandling.fileFinder import findFileFromConfig
 
-def initializeH5Database(solverConfig, testCaseConfig, grid):
+def initializeH5Database(solverConfig, testCaseConfig, fileIOConfig, grid):
     testCaseName = solverConfig['testCaseName']
     numericalFluxScheme = solverConfig['numericalFluxScheme']
     reconstructionMethod = solverConfig['reconstructionMethod']
@@ -13,7 +13,7 @@ def initializeH5Database(solverConfig, testCaseConfig, grid):
     filterType = solverConfig['filter']['type']
     filterFactor = solverConfig['filter']['factor']
 
-    _, fileName, _ = findFileFromConfig(solverConfig, 'solutionData')
+    _, fileName, _ = findFileFromConfig(solverConfig, fileIOConfig, 'solutionData')
     
     timeFrame = testCaseConfig['timeFrame']
     boundaryConfig = testCaseConfig['boundary']

@@ -8,10 +8,9 @@ integrationSchemes = {
     'RK4': applyRK4
 }
 
-def integrateSolution(scheme, solution, timeStep, residualFunction):
-
+def integrateSolution(scheme, solution, timeStep, residualFunction, filterFunction):
     if scheme in integrationSchemes:
-        return integrationSchemes[scheme](solution, timeStep, residualFunction)
+        return integrationSchemes[scheme](solution, timeStep, residualFunction, filterFunction)
     else:
         raise ValueError(
             f"Time integration scheme '{scheme}' is not recognized. "

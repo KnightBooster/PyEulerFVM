@@ -4,12 +4,12 @@ import matplotlib.pyplot as plt
 
 from fileHandling.fileFinder import findFileFromConfig
 
-def visualizeTGVortex(solverConfig, iterationIndex=-1):
-    plotDensity(solverConfig, iterationIndex)
-    plotMetrics(solverConfig)
+def visualizeTGVortex(solverConfig, fileIOConfig, iterationIndex=-1):
+    plotDensity(solverConfig, fileIOConfig, iterationIndex)
+    plotMetrics(solverConfig, fileIOConfig)
 
-def plotDensity(solverConfig, iterationIndex=-1):
-    _, dataFile, _ = findFileFromConfig(solverConfig, 'solutionData')
+def plotDensity(solverConfig, fileIOConfig, iterationIndex=-1):
+    _, dataFile, _ = findFileFromConfig(solverConfig, fileIOConfig, 'solutionData')
 
     file = h5py.File(dataFile, 'r')
     density = file['rho']
@@ -47,15 +47,15 @@ def plotDensity(solverConfig, iterationIndex=-1):
     ax.set_aspect('equal')
     plt.tight_layout()
     
-    plotFileDir = findFileFromConfig(solverConfig, 'visualization')[0]
+    plotFileDir = findFileFromConfig(solverConfig, fileIOConfig, 'visualization')[0]
     plotFile = plotFileDir + f'density_t={solutionTime[iterationIndex]:.4f}s.png'
     
     print(f"Density plot created for iteration {iterationIndex}. Saving to {plotFile} with dpi=300")
     plt.savefig(f'{plotFile}', dpi=300)
     plt.close()
     
-def plotMetrics(solverConfig):
-    _, dataFile, _ = findFileFromConfig(solverConfig, 'solutionData')
+def plotMetrics(solverConfig, fileIOConfig):
+    _, dataFile, _ = findFileFromConfig(solverConfig, fileIOConfig, 'solutionData')
 
     file = h5py.File(dataFile, 'r')
     
@@ -100,7 +100,7 @@ def plotMetrics(solverConfig):
 
     plt.tight_layout()
     
-    plotFileDir = findFileFromConfig(solverConfig, 'visualization')[0]
+    plotFileDir = findFileFromConfig(solverConfig, fileIOConfig, 'visualization')[0]
     
     plotFile = plotFileDir + f'metrics.png'
     

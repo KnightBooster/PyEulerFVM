@@ -5,8 +5,8 @@ import h5py
 from fileHandling.fileFinder import findFileFromConfig
 from physics.conversions import convertConservativeToPrimitive
 
-def plotShuOsher(solverConfig, iterationIndex=-1):
-    _, dataFile, _ = findFileFromConfig(solverConfig, 'solutionData')
+def plotShuOsher(solverConfig, fileIOConfig, iterationIndex=-1):
+    _, dataFile, _ = findFileFromConfig(solverConfig, fileIOConfig, 'solutionData')
     
     file = h5py.File(dataFile, 'r')
     iterationIndex = -1
@@ -20,7 +20,7 @@ def plotShuOsher(solverConfig, iterationIndex=-1):
     cellWidthX, _ = file.attrs['cellWidth']
     cellCountX, _ = file.attrs['physicalCellCount']
     
-    plotFileDir = findFileFromConfig(solverConfig, 'visualization')[0]
+    plotFileDir = findFileFromConfig(solverConfig, fileIOConfig, 'visualization')[0]
     plotFile = f'{plotFileDir}comparison_t=2s.png'
     
     # Final Time Step Conservative and Primitive Variables

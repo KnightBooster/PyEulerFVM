@@ -52,7 +52,7 @@ fluxSchemes = {
         'type': 'Central',
         'ghostCellCount': 1,
         'displayName': 'Second-Order KEEP Flux',
-        'description': 'Second-order KEP flux with better handling of energy terms by splitting the energy flux into kinetic and internal energy components.'
+        'description': 'Second-order QC-type KEP flux with simultaneous kinetic energy preservation and entropy conservation.'
     },
     'FourthOrderKEP': {
         'function': computeFourthOrderKEPFlux,
@@ -66,7 +66,7 @@ fluxSchemes = {
         'type': 'Central',
         'ghostCellCount': 2,
         'displayName': 'Fourth-Order KEEP Flux',
-        'description': 'Fourth-order KEP flux with better handling of energy terms by splitting the energy flux into kinetic and internal energy components.'
+        'description': 'Fourth-order QC-type KEP flux with simultaneous kinetic energy preservation and entropy conservation.'
     },
 
 }
