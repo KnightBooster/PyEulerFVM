@@ -1,0 +1,13 @@
+{
+  "files": {
+    "main.css": "/PyEulerFVM/static/css/main.b39e348d.css",
+    "main.js": "/PyEulerFVM/static/js/main.b404fef2.js",
+    "index.html": "/PyEulerFVM/index.html",
+    "main.b39e348d.css.map": "/PyEulerFVM/static/css/main.b39e348d.css.map",
+    "main.b404fef2.js.map": "/PyEulerFVM/static/js/main.b404fef2.js.map"
+  },
+  "entrypoints": [
+    "static/css/main.b39e348d.css",
+    "static/js/main.b404fef2.js"
+  ]
+}
