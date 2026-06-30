@@ -1,4 +1,4 @@
-# Euler2DSolver
+# PyEulerFVM
 
 A lightweight 2D finite-volume solver for the compressible Euler equations on a uniform Cartesian grid. The code focuses on clarity and reproducibility for common CFD test cases, with multiple numerical fluxes, reconstruction schemes, and explicit time integrators. Results are stored as HDF5 and can be post-processed into static plots or animations.
 
